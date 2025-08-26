@@ -2,41 +2,16 @@ import Foundation
 import CoreLocation
 import UserNotifications
 
-// MARK: - Task/Reminder Type
-enum TaskReminderType: String, CaseIterable, Codable {
-    case task = "task"
-    case reminder = "reminder"
-    
-    var displayName: String {
-        switch self {
-        case .task: return "Task"
-        case .reminder: return "Reminder"
-        }
-    }
-    
-    var iconName: String {
-        switch self {
-        case .task: return "checkmark.circle"
-        case .reminder: return "bell"
-        }
-    }
-    
-    var color: String {
-        switch self {
-        case .task: return "blue"
-        case .reminder: return "orange"
-        }
-    }
-}
-
-// MARK: - Priority Level
+// MARK: - Priority Level (iOS Reminders style)
 enum PriorityLevel: String, CaseIterable, Codable {
+    case none = "none"
     case low = "low"
     case medium = "medium"
     case high = "high"
     
     var displayName: String {
         switch self {
+        case .none: return "None"
         case .low: return "Low"
         case .medium: return "Medium"
         case .high: return "High"
@@ -45,17 +20,19 @@ enum PriorityLevel: String, CaseIterable, Codable {
     
     var iconName: String {
         switch self {
-        case .low: return "arrow.down"
-        case .medium: return "minus"
-        case .high: return "arrow.up"
+        case .none: return ""
+        case .low: return "exclamationmark"
+        case .medium: return "exclamationmark.2"
+        case .high: return "exclamationmark.3"
         }
     }
     
-    var color: String {
+    var exclamationCount: Int {
         switch self {
-        case .low: return "green"
-        case .medium: return "yellow"
-        case .high: return "red"
+        case .none: return 0
+        case .low: return 1
+        case .medium: return 2
+        case .high: return 3
         }
     }
 }
@@ -208,52 +185,67 @@ struct AISuggestion: Identifiable, Codable, Hashable {
     }
 }
 
-// MARK: - Main Task/Reminder Model
+// MARK: - Task List (like iOS Reminders Lists)
+struct TaskList: Identifiable, Codable, Hashable {
+    let id = UUID()
+    var name: String
+    var iconName: String
+    var color: String
+    var isSystemList: Bool = false
+    
+    static let defaultLists = [
+        TaskList(name: "Reminders", iconName: "list.bullet", color: "blue", isSystemList: true),
+        TaskList(name: "Work", iconName: "briefcase", color: "orange", isSystemList: true),
+        TaskList(name: "Personal", iconName: "person", color: "green", isSystemList: true),
+        TaskList(name: "Shopping", iconName: "cart", color: "purple", isSystemList: true)
+    ]
+}
+
+// MARK: - Main Task/Reminder Model (iOS Reminders style)
 struct TaskReminder: Identifiable, Codable, Hashable {
-    let id: UUID
+    let id = UUID()
     var title: String
     var notes: String = ""
-    var type: TaskReminderType
     var isCompleted: Bool = false
-    var priority: PriorityLevel = .medium
-    var category: Category?
+    var priority: PriorityLevel = .none
+    var list: TaskList = TaskList.defaultLists[0]
+    var isFlagged: Bool = false
     
-    // Date and Time
-    var createdAt: Date = Date()
-    var updatedAt: Date = Date()
+    // Date and Time settings
+    var hasDate: Bool = false
     var dueDate: Date?
-    var completedAt: Date?
+    var hasTime: Bool = false
+    var dueTime: Date?
     
-    // Recurrence
-    var recurrencePattern: RecurrencePattern = .none
-    var recurrenceInterval: Int = 1
-    var recurrenceEndDate: Date?
+    // Location settings
+    var hasLocation: Bool = false
+    var location: LocationReminder?
     
-    // Location-based reminders
-    var locationReminder: LocationReminder?
+    // Messaging settings
+    var hasMessaging: Bool = false
+    var messageContact: String = ""
     
-    // Attachments
+    // URL
+    var url: String = ""
+    
+    // Tags
+    var tags: [String] = []
+    
+    // Images/Attachments
     var attachments: [TaskAttachment] = []
     
-    // AI-powered features
-    var aiSuggestions: [AISuggestion] = []
-    var originalInput: String = "" // Store original voice/text input
+    var completedAt: Date?
     
-    // Custom initializer
-    init(id: UUID = UUID(), title: String, notes: String = "", type: TaskReminderType, isCompleted: Bool = false, priority: PriorityLevel = .medium, category: Category? = nil, createdAt: Date = Date(), updatedAt: Date = Date(), dueDate: Date? = nil, completedAt: Date? = nil, recurrencePattern: RecurrencePattern = .none, locationReminder: LocationReminder? = nil) {
+    // Simple initializer for iOS Reminders style
+    init(id: UUID = UUID(), title: String, notes: String = "", isCompleted: Bool = false, priority: PriorityLevel = .none, list: TaskList = TaskList.defaultLists[0]) {
         self.id = id
         self.title = title
         self.notes = notes
-        self.type = type
         self.isCompleted = isCompleted
         self.priority = priority
-        self.category = category
-        self.createdAt = createdAt
-        self.updatedAt = updatedAt
-        self.dueDate = dueDate
-        self.completedAt = completedAt
-        self.recurrencePattern = recurrencePattern
-        self.locationReminder = locationReminder
+        self.list = list
+        self.createdAt = Date()
+        self.updatedAt = Date()
     }
     
     // Notification
